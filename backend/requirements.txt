@@ -4,3 +4,4 @@ flask-mysqldb
 python-dotenv
 pytest
 werkzeug
+requests
