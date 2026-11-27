@@ -16,12 +16,6 @@
 #https://www.youtube.com/watch?v=xzUpX6eiOiQ
 
 
-#API / REST
-#Flask Documentation: https://flask.palletsprojects.com/en/stable/api/
-#https://www.geeksforgeeks.org/python/use-jsonify-instead-of-json-dumps-in-flask/
-#https://flask.palletsprojects.com/en/stable/patterns/javascript/
-#https://wittgeo.medium.com/building-an-expense-tracker-with-python-and-javascript-9276a9f7ba4c
-#CRUD Exercise Week 12 Moodle (Deployment) https://github.com/ChristianJ123ABC/crud
 
 import os, random, werkzeug, gunicorn, re, datetime, calendar, logging
 from datetime import date, datetime
@@ -136,14 +130,6 @@ def monthTotal(userId, categoryType):
     cursor.close()
     return row["total"] or 0 #0 is for no rows available
 
-#Turns a month into the first and last day of that month
-def monthRange(text):
-    firstDay = datetime.strptime(text, "%Y-%m").date()
-    if firstDay is None:
-        return None
-
-    lastDay = firstDay.replace(day=calendar.monthrange(firstDay.year, firstDay.month)[1])
-    return firstDay, lastDay
 
 
 
@@ -460,104 +446,7 @@ def edit_transaction(transaction_id):
     return render_template("edit_transaction.html", transaction=transaction, categories=categoryRows, base_currency=CURRENCY)
 
 
-# - - - - -  -
-# REST API CALLS FOR TRANSACTIONS (ORDER: FUNCTIONS, POST, GET/UPDATE/DELETE)
-# (GET = RECENT TRANSACTIONS, POST = ADD TRANSACTION VIA POSTMAN/CURL)
-# - - - - -  -
-
-###
-# FUNCTIONS FOR VALIDATION
-###
-
-
-#Turns text into decimal / float (xx.xx) and the date into YYYY-MM-DD
-def transactionToText(row):
-    return {"id": row["id"], "category_id": row["category_id"], "category": row["category"],
-            "description": row["description"], "amount": str(row["amount"]), "currency": row["currency"],
-            "date": row["transaction_date"].isoformat()}
-
-
-#Validation for transaction JSON
-def checkTransaction(data,userId):
-    if not isinstance(data, dict):
-        return None, "Send as JSON"
-
-    description = str(data.get("description", "")).strip()
-    categoryId = data.get("category_id")
-    amount = validAmount(str(data.get("amount", "")))
-    transactionDate = validDate(str(data.get("transaction_date","")))
-
-    if amount is None or transactionDate is None:
-        return None, "Enter a valid amount + date"
-    if len(description) < 1 or len(description > 255):
-        return None, "Invalid description length"
-    if not categoryBelongsToUser(categoryId, userId):
-        return None, "This category does not belong to you"
-
-    return (description, categoryId, amount, transactionDate), None
-
-###
-#   GET TRANSACTIONS VIA API
-###
-@app.route("/api/transactions", methods=["GET"])
-def api_list_transactions():
-    if "user_id" not in session:
-        return jsonify({"error": "Login required"})
-
-    cursor = mysql.connection.cursor()
-
-    #Retrieves the 100 newest transactions that have been placed into the database per user
-    cursor.execute("""SELECT t.id, t.category_id, t.description, t.amount, t.currency, t.transaction_date, c.name AS category
-                    FROM transactions t JOIN categories c ON c.id = t.category_id
-                    WHERE t.user_id = %s ORDER BY t.transaction_date DESC, t.id DESC LIMIT 100""", (session["user_id"],))
-    rows = cursor.fetchall()
-    cursor.close()
-
-    return jsonify([transactionToText(row) for row in rows])
-
-#POST: POST /api/transactions
-@app.route("/api/transactions", methods=["POST"])
-def api_create_transaction():
-    if "user_id" not in session:
-        return jsonify({"error": "Login required"}), 401
-
-    userId = session["user_id"]
-    values, error = checkTransaction(request.get_json(silent=True), userId)  #silent=True gives None instead of crashing on bad JSON
-
-    if error:
-        return jsonify({"error": error}), 400
-
-    description, categoryId, amount, transactionDate = values
-
-    #NOTE: amount_base = amount until currency converter is implemented
-    cursor = mysql.connection.cursor()
-    cursor.execute("INSERT INTO transactions (user_id, category_id, description, amount, currency, amount_base, transaction_date)"
-                   "VALUES (%s, %s, %s, %s, %s, %s, %s)", (userId, categoryId, description, amount, CURRENCY, amount, transactionDate))
-    mysql.connection.commit()
-    newId = cursor.lastrowid
-    cursor.close()
-
-    logging.info("API: user %s created transaction %s", userId, newId)
-    return jsonify({"id": newId}), 201
-
 if __name__ == "__main__":
     app.run(debug=True, host = "0.0.0.0", port=5000)
 
 
-#RETRIEVE INDIVIDUAL TRANSACTIONS:
-@app.route("/api/transactions/<int:transaction_id>", methods=["GET"])
-def api_get_transaction(transaction_id):
-    if "user_id" not in session:
-        return jsonify({"error": "Login required"}), 401
-
-    cursor = mysql.connection.cursor()
-    cursor.execute("""SELECT t.id, t.category_id, t.description, t.amount, t.currency, t.transaction_date, c.name AS category
-                    FROM transactions t JOIN categories c ON c.id = t.category_id
-                    WHERE t.id = %s AND t.user_id = %s""", (transaction_id, session["user_id"]))
-    row = cursor.fetchone()
-    cursor.close()
-
-    if row is None:
-        return jsonify({"error": "Transaction not found"}), 404
-
-    return jsonify(transactionToText(row))
