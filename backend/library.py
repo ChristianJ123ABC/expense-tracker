@@ -129,7 +129,7 @@ def clearRateCache():
 
 #amount * rate, rounded to cents. Raises ConversionError if the result is under 0.01 or too big for database column
 def convertAmount(amount, rate):
-    result = (Decimal(str(amount)) * Decimal(str(rate))).quantize(Decimal("0.0.1"), rounding=ROUND_HALF_UP)
+    result = (Decimal(str(amount)) * Decimal(str(rate))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
     if result < Decimal("0.01") or result > MAX_BASE_AMOUNT:
         raise ConversionError("Converted amount is out of range")
