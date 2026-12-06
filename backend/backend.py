@@ -482,6 +482,28 @@ def edit_transaction(transaction_id):
 
     return render_template("edit_transaction.html", transaction=transaction, categories=categoryRows, base_currency=BASE_CURRENCY, currencies=SUPPORTED_CURRENCIES)
 
+#Calls frankfurter API to get the latest exchange rate for a currency pair
+def api_convert():
+    if "user_id" not in session:
+        return jsonify({"error": "You need to be logged in to see this page."}), 401
+
+    amount = validAmount(request.args.get("amount", ""))
+    currency = validCurrency(request.args.get("currency", ""))
+
+    if amount is None or currency is None:
+        return jsonify({"error": "Enter a valid amount and currency."}), 400
+
+    try:
+        rate = fetchRate(currency, BASE_CURRENCY)
+        amountBase = convertAmount(amount, rate)
+    except RateError:
+        logging.warning("Rate lookup failed for %s", currency)
+        return jsonify({"error": "Exchange rate unavailable"}), 502
+    except ConversionError:
+        return jsonify({"error": "That amount cannot be converted"}), 400
+
+    return jsonify({"amount": str(amount), "currency": currency, "rate": str(rate), "amount_base": str(amountBase), "base_currency": BASE_CURRENCY})
+    
 
 if __name__ == "__main__":
     app.run(debug=True, host = "0.0.0.0", port=5000)
