@@ -15,10 +15,13 @@
 #Converting text into money / decimal https://stackoverflow.com/questions/3887469/python-how-to-convert-currency-to-decimal
 #https://www.youtube.com/watch?v=xzUpX6eiOiQ
 
+#Session cookies
+#https://flask.palletsprojects.com/en/stable/web-security/
 
-
-import os, random, werkzeug, gunicorn, re, datetime, calendar, logging
-from datetime import date, datetime
+import os, calendar, logging, time
+from datetime import date
+from library import (isEmailValid, validAmount, validDate, validCurrency, fetchRate, convertAmount, passwordProblem,
+                     LoginThrottle, ConversionError, RateError, BASE_CURRENCY, SUPPORTED_CURRENCIES)
 from flask import Flask, render_template, redirect, url_for, request, session, flash, jsonify
 from flask_mysqldb import MySQL 
 from datetime import timedelta
@@ -42,7 +45,14 @@ app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
 app.config["MYSQL_CHARSET"] = "utf8mb4"
 app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(minutes=15)
-CURRENCY = "EUR" #base currency (NOTE: change in library.py)
+
+app.config["SESSION_COOKIE_HTTPONLY"] = True #JavaScript cannot read the session cookie
+app.config["SESSION_COOKIE_SAMESITE"] = "lax" #Prevents CSRF attacks by not sending the cookie to other sites
+#Secure = HTTPS only so it will be turned on in production but not in development (localhost)
+app.config["SESSION_COOKIE_SECURE"] = os.environ.get("COOKIE_SECURE", "0") == "1"
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s") #Creates a log to console only
+throttle = LoginThrottle(maxAttempts=5, windowSeconds=900) #lockout for 15 minutes after 5 failed login attempts
+
 mysql = MySQL(app)
 
 @app.route("/")
@@ -70,10 +80,6 @@ def database_check():
 # # #
 # Input / Form Validations
 # # #
-#Format: mail@domain.com / firstname.surname@domain.co.uk
-def isEmailValid(email):
-    return re.match(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$', email)
-
 def emailExists(email):
      cursor = mysql.connection.cursor()
      cursor.execute("SELECT * FROM users WHERE email = %s", (email,))
@@ -86,17 +92,16 @@ def emailExists(email):
 # EXPENSE TRACKER FUNCTIONS
 # # #
 
+#Converts amount int othe base currency
+def convertForSave(amount,currency):
+    try:
+        return convertAmount(amount, fetchRate(currency, BASE_CURRENCY)), None
+    except RateError:
+        logging.warning("Rate lookup failed for %s", currency)
+        return None, "Exchange rate unavailable, try again later or use " + BASE_CURRENCY + "."
+    except ConversionError:
+        return None, "That amount cannot be converted"
 
-#Checks if money is in a decimal format (e.g. 50.45)
-def validAmount(text):
-    amount = Decimal(text).quantize(Decimal("0.01"))
-    if amount <= 0 or amount > Decimal ("1000000000.00"): #Maximum: 1 billion
-        return None
-
-    return amount
-
-def validDate(text):
-    return datetime.strptime(text, "%Y-%m-%d").date()
 
 def categoryBelongsToUser(categoryId,userId):
     cursor = mysql.connection.cursor()
@@ -165,8 +170,8 @@ def register():
             flash("Invalid email format: (mail@domain.com / name.surname@domain.co.uk)", "danger") 
             return render_template("register.html")
 
-        elif len(password) < 8 or len(password) > 30:
-            flash("Invalid length: use between 8 and 30 characters")
+        elif passwordProblem(password, email):
+            flash(passwordProblem(password, email), "danger")
             return render_template("register.html")
 
         else:
@@ -189,6 +194,15 @@ def login():
     else:
         email = request.form["email"]
         password = request.form["password"]
+        key = email.strip().lower()
+        now = time.time()
+
+        #Checks for lockout
+        if throttle.isLocked(key,now):
+            logging.warning("Login blocked (too many failures for %r", email)
+            flash("Too many failed attempts, try again later", "danger")
+            return render_template("login.html")
+        
 
         cursor = mysql.connection.cursor()
         cursor.execute("SELECT id, email, password_hash FROM users where email = %s", (email,))
@@ -197,10 +211,14 @@ def login():
 
         #Validation
         if not user or not check_password_hash(user["password_hash"], password):
+            throttle.recordFailure(key, now)
+            logging.warning("Failed login for %r", email)
             flash("Invalid email address or password.", "danger")
             return render_template("login.html")
 
         else:
+            throttle.reset(key)
+            session.clear()
             session["user_id"] = user["id"]
             session["email"] = user["email"]
             session.permanent = True
@@ -244,7 +262,7 @@ def dashboard():
         cursor.close()
 
         #Passes the money variables into the dashboard to be displayed
-        return render_template("dashboard.html", income=income, expenses=expenses, balance=income-expenses, by_category=byCategory, month_label=today.strftime("%B %Y"), base_currency=CURRENCY)
+        return render_template("dashboard.html", income=income, expenses=expenses, balance=income-expenses, by_category=byCategory, month_label=today.strftime("%B %Y"), base_currency=BASE_CURRENCY)
 
 
 
@@ -333,10 +351,14 @@ def transactions():
         categoryId = request.form["category_id"]
         amount = validAmount(request.form["amount"])
         transactionDate = validDate(request.form["transaction_date"])
+        currency = validCurrency(request.form.get("currency", BASE_CURRENCY))
 
         #Validation
         if amount is None or transactionDate is None:
             flash("Enter a valid amount and date.", "danger")
+
+        elif currency is None:
+            flash("Choose a currency from the list.", "danger")
 
         elif len(description) < 1 or len(description) > 255:
             flash("Invalid description length.", "danger")
@@ -344,15 +366,19 @@ def transactions():
         elif not categoryBelongsToUser(categoryId, userId):
             flash("This category does not belong to you.", "danger")
 
-        else:
-            #NOTE: amount_base = amount until currency converter is implemented
+        
 
-            cursor = mysql.connection.cursor()
-            cursor.execute("INSERT INTO transactions (user_id, category_id, description, amount, currency, amount_base, transaction_date)"
-                           "VALUES (%s, %s, %s, %s, %s, %s, %s)", (userId, categoryId, description, amount, CURRENCY, amount, transactionDate))
-            mysql.connection.commit()
-            cursor.close()
-            flash("Transaction added.", "success")
+        else:
+            amountBase, problem = convertForSave(amount, currency)
+            if problem:
+                flash(problem, "danger")
+            else:
+                cursor = mysql.connection.cursor()
+                cursor.execute("INSERT INTO transactions (user_id, category_id, description, amount, currency, amount_base, transaction_date)"
+                               "VALUES (%s, %s, %s, %s, %s, %s, %s)", (userId, categoryId, description, amount, currency, amountBase, transactionDate))
+                mysql.connection.commit()
+                cursor.close()
+                flash("Transaction added.", "success")
 
         return redirect(url_for("transactions"))
 
@@ -361,7 +387,7 @@ def transactions():
 
     #Retrieves the 100 newest transactions that have been placed into the database per user
     #JOIN helps with giving these transactions their category name and type
-    cursor.execute("""SELECT t.id, t.description, t.amount, t.currency, t.transaction_date, c.name AS category, c.type 
+    cursor.execute("""SELECT t.amount_base, t.id, t.description, t.amount, t.currency, t.transaction_date, c.name AS category, c.type 
                     FROM transactions t JOIN categories c ON c.id = t.category_id 
                     WHERE t.user_id = %s ORDER BY t.transaction_date DESC, t.id DESC LIMIT 100""", (userId,))
     rows = cursor.fetchall()
@@ -370,7 +396,7 @@ def transactions():
     cursor.close()
 
     #Date Format: (YYYY-MM-DD)
-    return render_template("transactions.html", transactions=rows, categories=categoryRows, base_currency=CURRENCY, today=date.today().isoformat())
+    return render_template("transactions.html", transactions=rows, categories=categoryRows, base_currency=BASE_CURRENCY, currencies=SUPPORTED_CURRENCIES, today=date.today().isoformat())
 
 @app.route("/transactions/<int:transaction_id>/delete", methods=["POST"])
 def delete_transaction(transaction_id):
@@ -395,11 +421,12 @@ def delete_transaction(transaction_id):
 def edit_transaction(transaction_id):
     if "user_id" not in session:
         flash("You need to be logged in to see this page.", "danger")
+        return redirect(url_for("login"))
 
     userId = session["user_id"]
 
     cursor = mysql.connection.cursor()
-    cursor.execute("SELECT id, description, amount, category_id, transaction_date FROM transactions WHERE id = %s AND user_id = %s",
+    cursor.execute("SELECT id, description, amount, currency, amount_base, category_id, transaction_date FROM transactions WHERE id = %s AND user_id = %s",
                    (transaction_id, userId))
     transaction = cursor.fetchone()
 
@@ -413,10 +440,14 @@ def edit_transaction(transaction_id):
         categoryId = request.form["category_id"]
         amount = validAmount(request.form["amount"])
         transactionDate = validDate(request.form["transaction_date"])
+        currency = validCurrency(request.form.get("currency", BASE_CURRENCY))
 
         #Validation Checks
         if amount is None or transactionDate is None:
             flash("Enter a valid amount and date", "danger")
+
+        elif currency is None:
+            flash ("Choose a currency from the list.", "danger")
 
         elif len(description) < 1 or len(description) > 255:
             flash("Invalid description length.", "danger")
@@ -425,15 +456,21 @@ def edit_transaction(transaction_id):
             flash("This category does not belong to you", "danger")
 
         else:
-            #NOTE: amount_base = amount until currency convert is implemented
+            if amount == transaction["amount"] and currency == transaction["currency"]:
+                amountBase, problem = transaction["amount_base"], None
+            else:
+                amountBase, problem = convertForSave(amount, currency)
 
-            #Updates the user's transaction
-            cursor.execute("UPDATE transactions SET category_id = %s, description = %s, amount = %s, amount_base = %s, transaction_date = %s "
-                           "WHERE id = %s AND user_id = %s", (categoryId, description, amount, amount, transactionDate, transaction_id, userId))
-            mysql.connection.commit()
-            cursor.close()
-            flash("Transaction updated.", "success")
-            return redirect(url_for("transactions"))
+            if problem:
+                flash(problem, "danger")
+            else:
+                #Updates the user's transaction
+                cursor.execute("UPDATE transactions SET category_id = %s, description = %s, amount = %s, currency = %s, amount_base = %s, transaction_date = %s "
+                            "WHERE id = %s AND user_id = %s", (categoryId, description, amount, currency, amountBase, transactionDate, transaction_id, userId))
+                mysql.connection.commit()
+                cursor.close()
+                flash("Transaction updated.", "success")
+                return redirect(url_for("transactions"))
 
         cursor.close()
         return redirect(url_for("edit_transaction", transaction_id = transaction_id))
@@ -443,7 +480,7 @@ def edit_transaction(transaction_id):
     categoryRows = cursor.fetchall()
     cursor.close()
 
-    return render_template("edit_transaction.html", transaction=transaction, categories=categoryRows, base_currency=CURRENCY)
+    return render_template("edit_transaction.html", transaction=transaction, categories=categoryRows, base_currency=BASE_CURRENCY, currencies=SUPPORTED_CURRENCIES)
 
 
 if __name__ == "__main__":
