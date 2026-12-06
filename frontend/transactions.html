@@ -19,11 +19,14 @@
 {% block content %}
    <h1>Transactions</h1>
 
-    <!-- Adding Transaction-->
+    <!-- Adding Transaction (the form itself is in transactionformpartial.html) -->
     {% if categories %}
         {% set form_action = url_for('transactions') %}
         {% set submit_label = 'Add Transaction' %}
         {% include "transactionformpartial.html" %}
+    {% else %}
+        <p>Add a <a href="/categories">category</a> first, then you can add transactions</p>
+    {% endif %}
 
     <!-- List of Transactions-->
     <table>
@@ -52,6 +55,7 @@
         {% endfor %}
     </table>
 {% endblock %}
+
 {% block scripts %}
     <script src="{{ url_for('static', filename='convert.js') }}" defer></script>
 {% endblock %}

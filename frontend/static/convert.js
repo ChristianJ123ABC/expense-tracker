@@ -16,8 +16,8 @@ if (amountInput && currencyInput && preview){
 
     async function  updatePreview(){
         const thisRequest = ++latest
-        const amount = amountInput.ariaValueMax;
-        const currency = currencyInput.ariaValueMax;
+        const amount = amountInput.value;
+        const currency = currencyInput.value;
 
         if (amount === "" || currency === baseCurrency){
             preview.textContent = "";

@@ -483,6 +483,7 @@ def edit_transaction(transaction_id):
     return render_template("edit_transaction.html", transaction=transaction, categories=categoryRows, base_currency=BASE_CURRENCY, currencies=SUPPORTED_CURRENCIES)
 
 #Calls frankfurter API to get the latest exchange rate for a currency pair
+@app.route("/api/convert", methods=["GET"])
 def api_convert():
     if "user_id" not in session:
         return jsonify({"error": "You need to be logged in to see this page."}), 401

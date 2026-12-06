@@ -165,14 +165,14 @@ class LoginThrottle:
         self.failures = {}
 
     def recent(self, key, now):
-        times = [t for t in self.failures.get(key, []) if not - t < self.windowSeconds]
+        times = [t for t in self.failures.get(key, []) if now - t < self.windowSeconds]
         self.failures[key] = times
         return times
 
     def isLocked(self, key, now):
         return len(self.recent(key, now)) >= self.maxAttempts
 
-    def recordfailure(self, key, now):
+    def recordFailure(self, key, now):
         self.recent(key, now).append(now)
 
     def reset(self, key):
