@@ -21,21 +21,9 @@
 
     <!-- Adding Transaction-->
     {% if categories %}
-        <form method = "POST" action="{{ url_for('transactions')}}">
-            <input type = "text" name = "description" placeholder = "Description (e.g. Centra for category, Week)" class="form-control" required>
-            <input type = "number" name="amount" placeholder = "Amount" step = "0.01" min="0.01" class="form-control" required>
-            <span>{{ base_currency }}</span> <!--NOTE: CHANGE TO CUSTOM CURRENCY ONCE LIBRARY IS DONE-->
-            <input type = "date" name="transaction_date" value = "{{ today }}" class="form-control" required>
-            <select name = "category_id" class="form-control">
-                {% for c in categories %}
-                    <option value = "{{ c.id }}">{{ c.name }} ({{ c.type }})</option>
-                {% endfor %}
-            </select>
-            <button>Add Transaction</button>
-        </form>
-        {% else %}
-            <p>Add a <a href="/categories">category</a> first, then you can add transactions</p>
-        {% endif %}
+        {% set form_action = url_for('transactions') %}
+        {% set submit_label = 'Add Transaction' %}
+        {% include "transactionformpartial.html" %}
 
     <!-- List of Transactions-->
     <table>
@@ -46,7 +34,10 @@
             <td>{{ t.description }}</td>
             <td>{{ t.category }}</td>
             <td>{{ t.type }}</td>
-            <td>{{ "%.2f" |format(t.amount)  }} {{ t.currency }}</td>
+            <td>
+                {{ "%.2f" |format(t.amount)  }} {{ t.currency }}
+                {% if t.currency != base_currency %}<br><small>≈ {{ "%.2f" |format(t.amount_base) }} {{ base_currency }}</small>{% endif %} <!-- Converted amount -->
+            </td>
             <td>
                 <form action="/transactions/{{ t.id }}/edit">
                     <button>Edit</button>
@@ -60,4 +51,7 @@
         </tr>
         {% endfor %}
     </table>
+{% endblock %}
+{% block scripts %}
+    <script src="{{ url_for('static', filename='convert.js') }}" defer></script>
 {% endblock %}

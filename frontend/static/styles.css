@@ -64,11 +64,27 @@ button:hover {
     background-color: #5f6262;
 }
 
-a {
+/* Links inside a form sit on the dark form background
+   Links elsewhere (the navbar drawer) keep the Bootstrap colours */
+form a {
     display: block;
     text-align: center;
     margin-top: 20px;
     color: #f4eeee;
+}
+
+/* Labels sit on the dark form background too */
+form label {
+    color: #f4eeee;
+}
+
+/* Edit / Delete buttons inside the table are not full forms, so they lose the form box */
+table form {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
 }
 
 
