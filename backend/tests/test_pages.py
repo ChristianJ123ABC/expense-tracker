@@ -33,3 +33,52 @@ def test_user_cannot_edit_or_delete_another_users_transaction(client):
     assert other.get("/transactions/%d/edit" % tid).status_code == 302    #Redirected 
 
     assert description in client.get("/transactions").get_data(as_text=True)   #Checks that it's still there for the owner
+
+#Logged out users are sent to the login page instead of seeing data
+def test_logged_out_pages_redirect_to_login(client):
+    for url in ("/dashboard", "/transactions", "/categories"):
+        response = client.get(url)
+        assert response.status_code == 302 and "/login" in response.headers["Location"]
+
+
+#Valid transaction is saved and shown in the list
+def test_add_transaction_appears_in_list(client):
+    makeUser(client)
+    description = addTransaction(client, makeCategory(client), amount="55.60")
+    page = client.get("/transactions").get_data(as_text=True)
+    assert description in page and "55.60" in page
+
+
+def test_bad_date_adds_nothing(client):
+    makeUser(client)
+    description = addTransaction(client, makeCategory(client), transaction_date="2026-02-30")
+    assert description not in client.get("/transactions").get_data(as_text=True)
+
+
+def test_delete_transaction(client):
+    makeUser(client)
+    description = addTransaction(client, makeCategory(client))
+    client.post("/transactions/%d/delete" % transactionId(client, description))
+    assert description not in client.get("/transactions").get_data(as_text=True)
+
+
+#new description and amount are shown after editing
+def test_edit_transaction(client):
+    makeUser(client)
+    categoryId = makeCategory(client)
+    description = addTransaction(client, categoryId, amount="10.00")
+    tid = transactionId(client, description)
+    client.post("/transactions/%d/edit" % tid, data={"description": "changed-" + description, "amount": "12.50",
+                "category_id": categoryId, "transaction_date": "2026-10-01"})
+    page = client.get("/transactions").get_data(as_text=True)
+    assert "changed-" + description in page and "12.50" in page
+
+
+#A user cannot save a transaction into a category that belongs to someone else
+def test_user_cannot_use_another_users_category(client):
+    makeUser(client)
+    categoryId = makeCategory(client)
+    other = client.application.test_client()
+    makeUser(other)
+    description = addTransaction(other, categoryId)     #category id belongs to the first user
+    assert description not in other.get("/transactions").get_data(as_text=True)
