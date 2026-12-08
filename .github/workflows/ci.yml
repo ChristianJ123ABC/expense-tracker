@@ -23,7 +23,10 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
       - name: Run tests
-        run: python -m pytest
+        run: python -m pytest -v
+      - name: Build Docker image
+        working-directory: .
+        run: docker build -f backend/Dockerfile -t expense-tracker:ci .
     env:
       MYSQL_HOST: ${{ secrets.MYSQL_HOST }}
       MYSQL_USER: ${{ secrets.MYSQL_USER }}
