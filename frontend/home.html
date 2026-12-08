@@ -10,5 +10,17 @@
 {% block body_id %}Home{% endblock %}
 
 {% block content %}
-   <h1>Home Page</h1>
+    <!-- Hero section: https://getbootstrap.com/docs/6.0/examples/heroes/ -->
+    <div class="hero text-center">
+        <h1>Expense Tracker</h1>
+        <p class="text-lg">Keep note of your expenses and income with up to 10 currencies via Frankfurter API. Each currency is automatically converted to Euro using European Central Bank's daily rate.</p>
+        <div class="d-flex gap-2 justify-content-center">
+            {% if session.user_id %}
+                <a class="btn-solid theme-primary btn-lg" href="{{ url_for('dashboard') }}">Dashboard</a>
+            {% else %}
+                <a class="btn-solid theme-primary btn-lg" href="{{ url_for('register') }}">Create Account</a>
+                <a class="btn-outline theme-secondary btn-lg" href="{{ url_for('login') }}">Log in</a>
+            {% endif %}
+        </div>
+    </div>
 {% endblock %}

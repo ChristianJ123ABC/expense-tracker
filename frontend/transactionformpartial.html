@@ -4,7 +4,7 @@
 -->
 
 <form method="POST" action="{{ form_action }}">
-    <input type="text" name="description" value="{{ transaction.description if transaction else '' }}" placeholder="Description (e.g. Centra for category, Week)" class="form-control" required maxlength="255">
+    <input type="text" name="description" value="{{ transaction.description if transaction else '' }}" placeholder="Description (e.g. Tesco weekly shop) " class="form-control" required maxlength="255">
     <input type="number" id="amount" name="amount" value="{{ transaction.amount if transaction else '' }}" placeholder="Amount" step="0.01" min="0.01" class="form-control" required>
 
     <label for="currency">Currency</label>
@@ -22,6 +22,6 @@
             <option value="{{ c.id }}" {% if transaction and c.id == transaction.category_id %}selected{% endif %}>{{ c.name }} ({{ c.type }})</option>
         {% endfor %}
     </select>
-    <button>{{ submit_label }}</button>
+    <button class="btn-solid theme-primary mt-3 d-block mx-auto" type="submit">{{ submit_label }}</button>
     {% if transaction %}<a href="{{ url_for('transactions') }}">Cancel</a>{% endif %}
 </form>

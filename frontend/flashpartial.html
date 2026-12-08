@@ -5,8 +5,9 @@
     #https://www.geeksforgeeks.org/python/placeholders-in-jinja2-template-python/
 -->
 
-<div class = "flash">
-        {% for category, message in get_flashed_messages(with_categories = true) %}
-            <div class = "alert alert-{{ category }}"><h2>{{ message }}</h2></div>
-        {% endfor %}
+<!-- theme-success / theme-danger / theme-warning come from the flash category used in backend.py -->
+<div class="flash">
+    {% for category, message in get_flashed_messages(with_categories = true) %}
+        <div class="alert theme-{{ category }}" role="alert">{{ message }}</div>
+    {% endfor %}
 </div>

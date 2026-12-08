@@ -4,23 +4,10 @@
 */
 
 
-/*Flash Message Styling
-*/
-
-
-.alert-success {
-    color: green;
-    background-color:#000000
-} 
-.alert-danger { 
-    border-color: solid darkred;
-    background-color: red;
-    color: white;
+.flash {
+    max-width: 800px;
+    margin: 0 auto 1rem;
 }
-.alert-warning { 
-    color: #ffc107;
-    background-color: black;
- } 
 
 .navbar{
     border-radius: 20px;
@@ -33,7 +20,7 @@ body {
     padding: 20px;
 }
 
-h1 {
+h1, h2 {
     text-align: center;
 }
 
@@ -60,9 +47,6 @@ input {
     border-radius: 4px;
 }
 
-button:hover {
-    background-color: #5f6262;
-}
 
 /* Links inside a form sit on the dark form background
    Links elsewhere (the navbar drawer) keep the Bootstrap colours */
@@ -74,7 +58,8 @@ form a {
 }
 
 /* Labels sit on the dark form background too */
-form label {
+form label,
+#convert-preview {
     color: #f4eeee;
 }
 
@@ -101,7 +86,22 @@ table form {
 
 .chartBox {
     position: relative;
-    flex: 1 1 300px;        
+    flex: 1 1 400px;        
     max-width: 450px;
-    height: 300px;
+    height: 400px;
+}
+
+/*Home page hero*/
+.hero {
+    max-width: 700px;
+    margin: 60px auto;
+}
+
+.table-responsive {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+input::placeholder {
+    font-size: 0.85rem;
 }

@@ -18,7 +18,7 @@
 
 {% block content %}
    {% if balance < 0 %}
-        <p style="color: red; font-weight: bold; font-size: 50px;">Your balance gone into the negatives. Reduce your expenses to keep in the budget.</p>
+        <div class="alert theme-danger flash" role="alert">Your balance has gone into the negatives. Reduce your expenses to keep in the budget.</div>
     {% endif %}
     <br>
     <h1>Dashboard</h1>
@@ -26,28 +26,39 @@
 
     <h2>Current Month's Stats: {{ month_label }}</h2>
     
-    <p>Income: {{ "%.2f" |format(income) }} {{ base_currency }}</p>
-    <p>Expenses: {{ "%.2f" |format(expenses) }} {{ base_currency }}</p>
-
-    {% if balance < 0 %}
-        <p style = "color: red;">Balance: {{ "%.2f" |format(balance) }} {{ base_currency }}</p>
-    {% else %}
-        <p>Balance: {{ "%.2f" |format(balance) }} {{ base_currency }}</p>
-    {% endif %}
-    
-    <h2>Spending for each category</h2>
-    <table>
-        <tr><th>Category</th><th>Spent</th></tr>
+    <!-- Summary cards: https://getbootstrap.com/docs/6.0/components/card/ + grid: https://getbootstrap.com/docs/6.0/layout/grid/ -->
+    <div class="row g-3 mb-4">
+        <div class="md:col-4">
+            <div class="card theme-success"><div class="card-body text-center">
+                <p class="fs-4 fw-semibold">Income: {{ "%.2f" |format(income) }} {{ base_currency }}</p>
+            </div></div>
+        </div>
+        <div class="md:col-4">
+            <div class="card theme-danger"><div class="card-body text-center">
+                <p class="fs-4 fw-semibold">Expenses: {{ "%.2f" |format(expenses) }} {{ base_currency }}</p>
+            </div></div>
+        </div>
+        <div class="md:col-4">
+            <div class="card {% if balance < 0 %}theme-warning{% else %}theme-primary{% endif %}"><div class="card-body text-center">
+                <p class="fs-4 fw-semibold">Balance: {{ "%.2f" |format(balance) }} {{ base_currency }}</p>
+            </div></div>
+        </div>
+    </div>
+        
+     <!-- Bootstrap table: https://getbootstrap.com/docs/6.0/content/tables/ -->
+    <div class="table-responsive">
+    <table class="table table-striped">
+        <thead><tr><th>Category</th><th>Spent</th></tr></thead>
+        <tbody>
         {% for row in by_category %}
         <tr>
             <td>{{ row.name }}</td>
             <td>{{ "%.2f"| format(row.total) }} {{ base_currency }}</td>
         </tr>
         {% endfor %}
+        </tbody>
     </table>
-
-    <br><br><br>
-
+    </div>
     
         <!-- Graphs for representing the expense data-->
     <div class = "charts">
@@ -63,10 +74,11 @@
         </div>
         <div class = "chartBox">
             <canvas id="monthChart"
-                    data-label='{{ month_label | tojson }}'
-                    data-income='{{ income | float | tojson }}'
-                    data-expenses='{{ expenses | float | tojson }}'
-                    data-currency='{{ base_currency | tojson}}'>
+                    aria-label="Bar chart of income and expenses for the last 6 months" role="img"
+                    data-labels='{{ trend_labels | tojson }}'
+                    data-income='{{ trend_income | tojson }}'
+                    data-expenses='{{ trend_expenses | tojson }}'
+                    data-currency='{{ base_currency | tojson }}'>
             </canvas>
         </div>
     </div>

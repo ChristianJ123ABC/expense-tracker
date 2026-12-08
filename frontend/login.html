@@ -10,9 +10,14 @@
 {% block body_id %}login{% endblock %}
 
 {% block content %}
+    <h1>Log in</h1>
     <form method="POST" action="{{ url_for('login') }}">
-        <input class="input" type="email" name="email" placeholder="Email address" required>
-        <input class="input" type="password" name="password" placeholder="Password" required>
-        <button class="btn-login" type="submit">Sign In</button>
+        <label class="form-label" for="email">Email address</label>
+        <input class="form-control" id="email" type="email" name="email" required>
+        <label class="form-label" for="password">Password</label>
+        <input class="form-control" id="password" type="password" name="password" required>
+        <button class="btn-solid theme-primary mt-3 d-block mx-auto" type="submit">Log in</button>
+        <a href="{{ url_for('register') }}">Register</a>
+        
     </form>
 {% endblock %}

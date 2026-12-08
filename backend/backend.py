@@ -119,10 +119,12 @@ def categoryExists(userId, name, categoryType):
 
 
 #adds up the current month's income / expenses for the user
-def monthTotal(userId, categoryType):
-    today = date.today()
-    firstDay = today.replace(day=1)
-    lastDay = today.replace(day=calendar.monthrange(today.year, today.month)[1]) #monthrange()[1] = number of days in the month
+def monthTotal(userId, categoryType, whichMonth=None):
+    #Uses the current month unless the dashboard asks for an older one
+    if whichMonth is None:
+        whichMonth = date.today()
+    firstDay = whichMonth.replace(day=1)
+    lastDay = whichMonth.replace(day=calendar.monthrange(whichMonth.year, whichMonth.month)[1]) #monthrange()[1] = number of days in the month
 
     cursor = mysql.connection.cursor()
 
@@ -261,8 +263,28 @@ def dashboard():
         byCategory = cursor.fetchall()
         cursor.close()
 
+        #Income and expenses for the last 6 months (for the bar chart)
+        trendLabels = []
+        trendIncome = []
+        trendExpenses = []
+        year = today.year
+        month = today.month
+
+        for i in range(6):
+            monthStart = date(year, month, 1)
+            #insert(0) puts each older month at the front so the chart reads oldest to newest
+            trendLabels.insert(0, monthStart.strftime("%b %Y"))
+            trendIncome.insert(0, float(monthTotal(userId, "income", monthStart)))
+            trendExpenses.insert(0, float(monthTotal(userId, "expense", monthStart)))
+
+            #Go back one month (January goes back to December of the year before)
+            month = month - 1
+            if month == 0:
+                month = 12
+                year = year - 1
+
         #Passes the money variables into the dashboard to be displayed
-        return render_template("dashboard.html", income=income, expenses=expenses, balance=income-expenses, by_category=byCategory, month_label=today.strftime("%B %Y"), base_currency=BASE_CURRENCY)
+        return render_template("dashboard.html", trend_labels=trendLabels, trend_income=trendIncome, trend_expenses=trendExpenses, income=income, expenses=expenses, balance=income-expenses, by_category=byCategory, month_label=today.strftime("%B %Y"), base_currency=BASE_CURRENCY)
 
 
 

@@ -12,9 +12,13 @@
 {% block body_id %}Register{% endblock %}
 
 {% block content %}
+    <h1>Register</h1>
     <form method="POST" action="{{ url_for('register') }}">
-        <input type="email" name="email" placeholder="Email" class="form-control" value="{{ email }}">
-        <input type="password" name="password" placeholder="Password" class="form-control">
-        <button>Register</button>
+        <label class="form-label" for="email">Email address</label>
+        <input class="form-control" id="email" type="email" name="email" value="{{ email }}" required>
+        <label class="form-label" for="password">Password (10 to 128 characters)</label>
+        <input class="form-control" id="password" type="password" name="password" minlength="10" maxlength="128" required>
+        <button class="btn-solid theme-primary mt-3 d-block mx-auto" type="submit">Register</button>
+        <a href="{{ url_for('login') }}">Log in</a>
     </form>
 {% endblock %}
