@@ -30,3 +30,6 @@ def test(client):
 def test_database_check(client):
     response = client.get("/database-check")
     assert response.status_code == 200
+
+def test_gate_demo():
+    assert False   
