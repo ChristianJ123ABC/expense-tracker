@@ -1,9 +1,14 @@
-name: CI Workflow
+#Sources
+#GitHub Actions Python guide: https://docs.github.com/en/actions/use-cases-and-examples/building-and-testing/building-and-testing-python
+#flake8 error-only selection (GitHub python-app starter workflow): https://flake8.pycqa.org/en/latest/user/options.html#cmdoption-flake8-select
+#pip-audit: https://github.com/pypa/pip-audit
+#Railway Wait for CI: https://docs.railway.com/deployments/github-autodeploys
 
+name: CI Workflow
 
 on:
   push:
-    branches: [main]
+    branches: [main]   #Railway's Wait for CI needs a push trigger on main
   pull_request:
 
 jobs:
@@ -17,16 +22,31 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.11"   #same version as the Dockerfile
+
       - name: Install system libraries
         run: sudo apt-get update && sudo apt-get install -y build-essential default-libmysqlclient-dev pkg-config
+
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: pip install -r requirements.txt flake8 pip-audit   #flake8 and pip-audit are CI tools only, not shipped in the app
+
+      #Stage 1: stops the pipeline on syntax errors and undefined names before anything else runs
+      - name: Lint (syntax errors and undefined names)
+        run: flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+
+      #Stage 2: fails if a pinned package has a known vulnerability (CVE)
+      - name: Audit dependencies
+        run: pip-audit -r requirements.txt
+
+      #Stage 3: Pytests (unit, integration, functional, security, smoke)
       - name: Run tests
         run: python -m pytest -v
+
+      #Stage 4: proves the same image Railway builds actually builds
       - name: Build Docker image
         working-directory: .
         run: docker build -f backend/Dockerfile -t expense-tracker:ci .
+
     env:
       MYSQL_HOST: ${{ secrets.MYSQL_HOST }}
       MYSQL_USER: ${{ secrets.MYSQL_USER }}
@@ -34,5 +54,4 @@ jobs:
       MYSQL_DB: ${{ secrets.MYSQL_DB }}
       MYSQL_PORT: ${{ secrets.MYSQL_PORT }}
       MYSQL_CHARSET: utf8mb4
-      SECRET_KEY: ${{ secrets.SECRET_KEY}}
-      
+      SECRET_KEY: ${{ secrets.SECRET_KEY }}
