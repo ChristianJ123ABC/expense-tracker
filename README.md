@@ -19,7 +19,7 @@ Flask, Jinja, Bootstrap 6, Chart.js, MySQL (Railway), gunicorn, Docker, GitHub A
 2. `docker run --env-file backend/.env -e PORT=8000 -p 8000:8000 expense-tracker`
 
 ## Tests
-`cd backend && python -m pytest -v` (101 tests: unit, integration, functional, security, smoke)
+`cd backend && python -m pytest -v` (104 tests: unit, integration, functional, security, smoke)
 
 ## CI/CD
 Every push to main runs lint, dependency audit, tests and a Docker build in GitHub Actions. Railway waits for CI to pass, builds the Dockerfile and only switches traffic once /database-check returns 200.
