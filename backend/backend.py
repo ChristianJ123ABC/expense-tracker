@@ -27,7 +27,6 @@ from flask_mysqldb import MySQL
 from datetime import timedelta
 from dotenv import load_dotenv
 from werkzeug.security import generate_password_hash, check_password_hash
-from decimal import Decimal
 
 load_dotenv(override=True)
 
@@ -201,7 +200,7 @@ def login():
 
         #Checks for lockout
         if throttle.isLocked(key,now):
-            logging.warning("Login blocked (too many failures for %r", email)
+            logging.warning("Login blocked (too many failures) for %r", email)
             flash("Too many failed attempts, try again later", "danger")
             return render_template("login.html")
         

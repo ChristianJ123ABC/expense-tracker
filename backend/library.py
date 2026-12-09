@@ -112,7 +112,7 @@ def fetchRate(base, quote, now=None):
         raise RateError("Rate request failed: " + type(error).__name__)
 
     if response.status_code != 200:
-        raise RateError("Rate serviced answered " + str(response.status_code))
+        raise RateError("Rate service answered " + str(response.status_code))
 
     try:
         data = response.json(parse_float=Decimal)
