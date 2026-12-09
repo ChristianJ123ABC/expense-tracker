@@ -15,8 +15,8 @@ Flask, Jinja, Bootstrap 6, Chart.js, MySQL (Railway), gunicorn, Docker, GitHub A
 3. `flask --app backend run`
 
 ## Run with Docker
-docker build -f backend/Dockerfile -t expense-tracker .
-docker run --env-file backend/.env -e PORT=8000 -p 8000:8000 expense-tracker
+1. `docker build -f backend/Dockerfile -t expense-tracker .`
+2. `docker run --env-file backend/.env -e PORT=8000 -p 8000:8000 expense-tracker`
 
 ## Tests
 `cd backend && python -m pytest -v` (101 tests: unit, integration, functional, security, smoke)
