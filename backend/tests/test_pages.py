@@ -82,3 +82,29 @@ def test_user_cannot_use_another_users_category(client):
     makeUser(other)
     description = addTransaction(other, categoryId)     #category id belongs to the first user
     assert description not in other.get("/transactions").get_data(as_text=True)
+
+
+def test_delete_unused_category(client):
+    makeUser(client)
+    categoryId = makeCategory(client, "Gifts")
+    response = client.post("/categories/%d/delete" % categoryId, follow_redirects=True)
+    assert b"Category deleted." in response.data
+
+#a category that still has transactions is kept (matches ON DELETE RESTRICT)
+def test_cannot_delete_category_with_transactions(client):
+    makeUser(client)
+    categoryId = makeCategory(client, "Rent")
+    addTransaction(client, categoryId)
+    response = client.post("/categories/%d/delete" % categoryId, follow_redirects=True)
+    assert b"That category has transactions" in response.data
+
+
+def test_user_cannot_delete_another_users_category(client):
+    makeUser(client)
+    categoryId = makeCategory(client, "Food")
+
+    other = client.application.test_client()      #Second browser with its own cookies
+    makeUser(other)
+    response = other.post("/categories/%d/delete" % categoryId, follow_redirects=True)
+    assert b"category not found" in response.data
+    assert b"Food" in client.get("/categories").data   #Still there for the owner
