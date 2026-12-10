@@ -91,7 +91,7 @@ def emailExists(email):
 # EXPENSE TRACKER FUNCTIONS
 # # #
 
-#Converts amount int othe base currency
+#Converts amount into the base currency
 def convertForSave(amount,currency):
     try:
         return convertAmount(amount, fetchRate(currency, BASE_CURRENCY)), None
