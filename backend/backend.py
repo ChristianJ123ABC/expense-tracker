@@ -155,7 +155,7 @@ def monthTotal(userId, categoryType, whichMonth=None):
 def register():
     
     if "user_id" in session:
-        flash("Please log out to register a new account.", "alert-warning")
+        flash("Please log out to register a new account.", "warning")
         return redirect(url_for("dashboard"))
 
     elif request.method == "GET":
@@ -180,7 +180,7 @@ def register():
             cursor.execute("INSERT into users (email, password_hash) VALUES (%s, %s)", (email, hashPass))
             mysql.connection.commit()
 
-            flash("Account Created.", "alert-success")
+            flash("Account Created.", "success")
             return render_template("login.html")
 
 @app.route("/login", methods=["GET","POST"])
@@ -230,6 +230,7 @@ def login():
 @app.route('/logout')
 def logout():
     session.clear()
+    flash("Logged out.", "success")
     return redirect(url_for("login"))
 
 
