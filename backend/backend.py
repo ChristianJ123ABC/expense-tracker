@@ -181,7 +181,7 @@ def register():
             mysql.connection.commit()
 
             flash("Account Created.", "success")
-            return render_template("login.html")
+            return redirect(url_for("loogin"))
 
 @app.route("/login", methods=["GET","POST"])
 def login():
