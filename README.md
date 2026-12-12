@@ -4,7 +4,7 @@ Income and expense tracker deployed onto the cloud.
 Transactions can be entered in 10 currencies and are converted to euro with the European Central Bank's daily rate (Frankfurter API)
 
 - Live app: https://perceptive-determination-production-d074.up.railway.app/
-- Video: [TBC]
+- Video: https://studentncirl-my.sharepoint.com/:v:/g/personal/x23524103_student_ncirl_ie/IQCPh-zvKIlqTphhUc0kjJhrAWxTZv-1xGwrm8MEWJJIw6E?nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJPbmVEcml2ZUZvckJ1c2luZXNzIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXciLCJyZWZlcnJhbFZpZXciOiJNeUZpbGVzTGlua0NvcHkifX0&e=gPpsNj
 
 ## Stack
 Flask, Jinja, Bootstrap 6, Chart.js, MySQL (Railway), gunicorn, Docker, GitHub Actions, Railway.
